@@ -1,0 +1,29 @@
+name: QA AI Starter Kit CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  qa-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run REST API test suite (13 tests)
+        run: python -m unittest discover -s tests -v
+      - name: Run SQL data-integrity suite (8 tests)
+        run: python -m unittest discover -s sql_checks -v
+      - name: Validate Postman v2.1 collection JSON
+        run: python -c "import json; d = json.load(open('postman/demo_shop_collection.json', encoding='utf-8')); assert len(d['item']) == 6; print('Postman OK:', len(d['item']), 'requests')"
+      - name: Generate clean QA report
+        run: python ai_bug_reporter/reporter.py --out reports/ci_report.md
+      - name: Upload QA report artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-ci-report
+          path: reports/ci_report.md
