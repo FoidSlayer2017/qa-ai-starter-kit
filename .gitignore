@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.env
+
+# Personal study & outreach notes (keep local)
+denser_interview_telegram.txt
+denser_interview_telegram.md
+INTERVIEW_PREP_DENSER_ATI.md
