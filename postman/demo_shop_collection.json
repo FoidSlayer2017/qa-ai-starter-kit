@@ -1,0 +1,158 @@
+{
+  "info": {
+    "name": "Demo Shop — QA AI Starter Kit",
+    "description": "Ready-to-import Postman v2.1 collection with automated pm.test() assertions for the local Demo Shop REST API.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://127.0.0.1:8080" },
+    { "key": "sessionId", "value": "postman-demo-01" }
+  ],
+  "item": [
+    {
+      "name": "1. Health Check",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+              "pm.test('Status field is ok', () => pm.expect(pm.response.json().status).to.eql('ok'));",
+              "pm.test('Response time < 500ms', () => pm.expect(pm.response.responseTime).to.be.below(500));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/health"
+      }
+    },
+    {
+      "name": "2. List Products (Schema Check)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+              "const json = pm.response.json();",
+              "pm.test('Has items array', () => pm.expect(json.items).to.be.an('array').that.is.not.empty);",
+              "pm.test('Every product has price_kzt > 0', () => json.items.forEach(i => pm.expect(i.price_kzt).to.be.above(0)));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/products"
+      }
+    },
+    {
+      "name": "3. Add to Cart (Happy Path)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 201', () => pm.response.to.have.status(201));",
+              "const json = pm.response.json();",
+              "pm.test('Total items equals 2', () => pm.expect(json.total_items).to.eql(2));",
+              "pm.test('Total KZT equals 29000', () => pm.expect(json.total_kzt).to.eql(29000));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"session_id\": \"{{sessionId}}\",\n  \"product_id\": 2,\n  \"quantity\": 2\n}"
+        },
+        "url": "{{baseUrl}}/api/cart"
+      }
+    },
+    {
+      "name": "4. Add to Cart (Negative Quantity -> 400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Rejects negative qty with 400', () => pm.response.to.have.status(400));",
+              "pm.test('Returns error message', () => pm.expect(pm.response.json()).to.have.property('error'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"session_id\": \"neg-check\",\n  \"product_id\": 2,\n  \"quantity\": -3\n}"
+        },
+        "url": "{{baseUrl}}/api/cart"
+      }
+    },
+    {
+      "name": "5. Add to Cart (Missing product_id -> 400 not 500)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Returns 400 instead of 500', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"session_id\": \"missing-id\",\n  \"quantity\": 1\n}"
+        },
+        "url": "{{baseUrl}}/api/cart"
+      }
+    },
+    {
+      "name": "6. Checkout (Idempotent Order)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 201', () => pm.response.to.have.status(201));",
+              "const json = pm.response.json();",
+              "pm.test('Order confirmed', () => pm.expect(json.status).to.eql('confirmed'));",
+              "pm.test('Exact total 29000 KZT', () => pm.expect(json.total_kzt).to.eql(29000));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Idempotency-Key", "value": "postman-idem-001" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"session_id\": \"{{sessionId}}\"\n}"
+        },
+        "url": "{{baseUrl}}/api/checkout"
+      }
+    }
+  ]
+}
