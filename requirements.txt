@@ -1,0 +1,4 @@
+# Core API suite & AI bug reporter require ZERO external packages (Python 3.12 stdlib).
+# Optional packages for UI tests and live Gemini summaries:
+# playwright>=1.49.0
+# pytest>=8.3.0
